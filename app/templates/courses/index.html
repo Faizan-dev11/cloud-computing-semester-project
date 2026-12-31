@@ -1,0 +1,15 @@
+{% extends 'base.html' %}
+{% block title %}Courses{% endblock %}
+{% block content %}
+<div class="heading"><h1>Courses</h1><a class="button primary" href="{{ url_for('courses.create') }}">Add course</a></div>
+<section class="card">
+  {% if courses %}
+  <div class="scroll"><table>
+    <thead><tr><th>Code</th><th>Title</th><th>Instructor</th><th class="num">Credit hours</th><th class="num">Enrolled</th></tr></thead>
+    <tbody>{% for c in courses %}
+      <tr><td>{{ c.code }}</td><td><a href="{{ url_for('courses.detail', course_id=c.id) }}">{{ c.title }}</a></td><td>{{ c.instructor }}</td><td class="num">{{ c.credit_hours }}</td><td class="num">{{ c.enrollments | length }} of {{ c.capacity }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="muted">No courses yet. Add the first one.</p>{% endif %}
+</section>
+{% endblock %}

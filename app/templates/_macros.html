@@ -1,0 +1,30 @@
+{% macro field(f) %}
+<div class="field">
+  {{ f.label }}
+  {% if f.errors %}
+  {{ f(**{'aria-invalid': 'true', 'aria-describedby': f.id ~ '-error'}) }}
+  <p class="error" id="{{ f.id }}-error">{{ f.errors | join(' ') }}</p>
+  {% else %}
+  {{ f() }}
+  {% endif %}
+</div>
+{% endmacro %}
+
+{% macro delete_button(action, form, question, label='Delete') %}
+<details class="confirm">
+  <summary class="button danger">{{ label }}</summary>
+  <form method="post" action="{{ action }}">
+    {{ form.hidden_tag() }}
+    <p>{{ question }}</p>
+    <button class="button danger solid">Yes, {{ label | lower }}</button>
+  </form>
+</details>
+{% endmacro %}
+
+{% macro bar(label, value, max, text) %}
+<li title="{{ label }}: {{ text }}">
+  <span class="bar-label">{{ label }}</span>
+  <span class="track"><span class="fill" style="width: {{ (100 * value / max) | round(1) if max else 0 }}%"></span></span>
+  <span class="bar-value">{{ text }}</span>
+</li>
+{% endmacro %}

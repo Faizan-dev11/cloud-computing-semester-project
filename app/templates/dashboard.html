@@ -1,0 +1,35 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import bar %}
+{% block content %}
+<div class="heading"><h1>Dashboard</h1></div>
+<dl class="stats">
+  {% for label, value in stats.items() %}
+  <div class="card"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+  {% endfor %}
+</dl>
+<div class="columns">
+  <section class="card">
+    <h2>Seats filled by course</h2>
+    {% if courses %}
+    <ul class="bars">{% for c in courses %}{{ bar(c.code, c.enrolled, c.capacity, c.enrolled ~ ' of ' ~ c.capacity) }}{% endfor %}</ul>
+    {% else %}<p class="muted">No courses yet. <a href="{{ url_for('courses.create') }}">Add a course</a></p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Students by department</h2>
+    {% if departments %}
+    <ul class="bars">{% for d in departments %}{{ bar(d.department, d.total, departments[0].total, d.total) }}{% endfor %}</ul>
+    {% else %}<p class="muted">No students yet. <a href="{{ url_for('students.create') }}">Add a student</a></p>{% endif %}
+  </section>
+</div>
+{% if recent %}
+<section class="card">
+  <h2>Recently added students</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Roll number</th><th>Name</th><th>Department</th><th class="num">Semester</th></tr></thead>
+    <tbody>{% for s in recent %}
+      <tr><td>{{ s.roll_number }}</td><td><a href="{{ url_for('students.detail', student_id=s.id) }}">{{ s.name }}</a></td><td>{{ s.department }}</td><td class="num">{{ s.semester }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+</section>
+{% endif %}
+{% endblock %}

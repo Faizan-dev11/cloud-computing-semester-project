@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import delete_button, field %}
+{% block title %}{{ course.code }}{% endblock %}
+{% block content %}
+<div class="heading"><h1>{{ course.code }}: {{ course.title }}</h1>
+  <div class="actions">
+    <a class="button" href="{{ url_for('courses.edit', course_id=course.id) }}">Edit</a>
+    {{ delete_button(url_for('courses.delete', course_id=course.id), action_form, 'Delete this course and its enrollments?') }}
+  </div>
+</div>
+<section class="card">
+  <dl class="facts">
+    <div><dt>Instructor</dt><dd>{{ course.instructor }}</dd></div>
+    <div><dt>Credit hours</dt><dd>{{ course.credit_hours }}</dd></div>
+    <div><dt>Enrolled</dt><dd>{{ course.enrollments | length }} of {{ course.capacity }}</dd></div>
+  </dl>
+</section>
+<section class="card">
+  <h2>Enrollment</h2>
+  {% if course.is_full %}<p class="muted">This course is full.</p>
+  {% elif enroll_form.student_id.choices %}
+  <form class="inline" method="post" action="{{ url_for('courses.enroll', course_id=course.id) }}">
+    {{ enroll_form.hidden_tag() }}{{ field(enroll_form.student_id) }}<button class="button primary">Enroll</button>
+  </form>
+  {% else %}<p class="muted">Every student is enrolled, or no students exist yet.</p>{% endif %}
+  {% if course.enrollments %}
+  <div class="scroll"><table>
+    <thead><tr><th>Roll number</th><th>Name</th><th><span class="sr">Action</span></th></tr></thead>
+    <tbody>{% for e in course.enrollments %}
+      <tr><td>{{ e.student.roll_number }}</td><td><a href="{{ url_for('students.detail', student_id=e.student_id) }}">{{ e.student.name }}</a></td>
+      <td class="num"><form method="post" action="{{ url_for('courses.unenroll', course_id=course.id, enrollment_id=e.id) }}">{{ action_form.hidden_tag() }}<button class="link" aria-label="Remove {{ e.student.name }}">Remove</button></form></td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+</section>
+{% endblock %}
