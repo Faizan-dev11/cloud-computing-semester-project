@@ -1,0 +1,91 @@
+# A push to main tests the code, publishes an image and deploys it to Azure.
+# To recover, run this workflow by hand and enter an older image tag.
+name: Deploy to Azure
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: Existing image tag to redeploy, for example gha-1a2b3c4
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: azure-production
+  cancel-in-progress: false
+
+env:
+  IMAGE: ${{ vars.DOCKERHUB_REPO }}
+
+jobs:
+  test:
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Build and publish the image
+    needs: test
+    # Set the DEPLOY_ENABLED variable to true once Docker Hub and Azure are ready.
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: tag
+        run: echo "tag=gha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ env.IMAGE }}:${{ steps.tag.outputs.tag }}
+          build-args: |
+            APP_VERSION=${{ steps.tag.outputs.tag }}
+            DEPLOYED_BY=GitHub Actions
+
+  deploy:
+    name: Deploy and verify
+    needs: publish
+    # Runs after a successful publish, or directly for a manual recovery.
+    if: >-
+      !cancelled() && vars.DEPLOY_ENABLED == 'true' &&
+      (needs.publish.result == 'success' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+    permissions:
+      contents: read
+      id-token: write # lets the job request a short-lived Azure sign-in (OIDC)
+    env:
+      TAG: ${{ inputs.image_tag || needs.publish.outputs.tag }}
+      RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+      WEBAPP: ${{ vars.AZURE_WEBAPP_NAME }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that the image exists
+        run: docker manifest inspect "$IMAGE:$TAG" > /dev/null
+      - uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy the image to App Service
+        id: deploy
+        run: |
+          az webapp config container set --resource-group "$RESOURCE_GROUP" --name "$WEBAPP" \
+            --container-image-name "$IMAGE:$TAG" --output none
+          host="$(az webapp show --resource-group "$RESOURCE_GROUP" --name "$WEBAPP" \
+            --query defaultHostName --output tsv)"
+          echo "url=https://$host" >> "$GITHUB_OUTPUT"
+      - name: Verify the live version
+        run: bash scripts/verify_deployment.sh "${{ steps.deploy.outputs.url }}" "$TAG"

@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Students{% endblock %}
+{% block content %}
+<div class="heading"><h1>Students</h1><a class="button primary" href="{{ url_for('students.create') }}">Add student</a></div>
+<section class="card">
+  <form class="search" method="get" role="search">
+    <label for="q">Search by name, roll number or department</label>
+    <div class="actions"><input id="q" name="q" type="search" value="{{ search }}"><button class="button">Search</button></div>
+  </form>
+  {% if students %}
+  <div class="scroll"><table>
+    <thead><tr><th>Roll number</th><th>Name</th><th>Email</th><th>Department</th><th class="num">Semester</th></tr></thead>
+    <tbody>{% for s in students %}
+      <tr><td>{{ s.roll_number }}</td><td><a href="{{ url_for('students.detail', student_id=s.id) }}">{{ s.name }}</a></td><td>{{ s.email }}</td><td>{{ s.department }}</td><td class="num">{{ s.semester }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% elif search %}<p class="muted">No students match “{{ search }}”.</p>
+  {% else %}<p class="muted">No students yet. Add the first one.</p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import delete_button %}
+{% block title %}{{ student.name }}{% endblock %}
+{% block content %}
+<div class="heading"><h1>{{ student.name }}</h1>
+  <div class="actions">
+    <a class="button" href="{{ url_for('students.edit', student_id=student.id) }}">Edit</a>
+    {{ delete_button(url_for('students.delete', student_id=student.id), action_form, 'Delete this student and their enrollments?') }}
+  </div>
+</div>
+<section class="card">
+  <dl class="facts">
+    <div><dt>Roll number</dt><dd>{{ student.roll_number }}</dd></div>
+    <div><dt>Email</dt><dd>{{ student.email }}</dd></div>
+    <div><dt>Department</dt><dd>{{ student.department }}</dd></div>
+    <div><dt>Semester</dt><dd>{{ student.semester }}</dd></div>
+  </dl>
+</section>
+<section class="card">
+  <h2>Enrolled courses</h2>
+  {% if student.enrollments %}
+  <ul class="plain">{% for e in student.enrollments %}<li><a href="{{ url_for('courses.detail', course_id=e.course_id) }}">{{ e.course.code }}: {{ e.course.title }}</a></li>{% endfor %}</ul>
+  {% else %}<p class="muted">Not enrolled in any course. Enroll students from a course's page.</p>{% endif %}
+</section>
+{% endblock %}

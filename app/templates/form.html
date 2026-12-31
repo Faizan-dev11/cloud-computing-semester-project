@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% from '_macros.html' import field %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<section class="card medium">
+  <h1>{{ heading }}</h1>
+  <form method="post" novalidate>
+    {{ form.hidden_tag() }}
+    {% for f in form if f.type != 'CSRFTokenField' %}{{ field(f) }}{% endfor %}
+    <div class="actions">
+      <button class="button primary">Save</button>
+      <a class="button" href="{{ cancel_url }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

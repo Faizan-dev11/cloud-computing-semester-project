@@ -1,0 +1,6 @@
+*
+!app
+!requirements.txt
+!wsgi.py
+!docker-entrypoint.sh
+**/__pycache__
